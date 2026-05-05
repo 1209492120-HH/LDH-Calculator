@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HE-LDH 储备液高通量混配工作台 (Pro版)</title>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --green-bg: #dcfce7;
+            --green-border: #22c55e;
+            --green-text: #166534;
+            --red-bg: #fee2e2;
+            --red-border: #ef4444;
+            --red-text: #991b1b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); padding: 30px 20px; }
+        .container { max-width: 1300px; margin: 0 auto; }
+        
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { font-size: 28px; color: var(--text-main); letter-spacing: 1px; }
+        .header p { color: var(--text-muted); margin-top: 8px; }
+
+        /* 巨幕诊断栏 */
+        #diagnostic-banner {
+            padding: 24px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 24px;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .status-safe { background-color: var(--green-bg); color: var(--green-text); border-color: var(--green-border) !important; }
+        .status-danger { background-color: var(--red-bg); color: var(--red-text); border-color: var(--red-border) !important; }
+
+        /* 卡片化布局 */
+        .card { background: var(--card-bg); border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px 0 rgba(0,0,0,0.06); border: 1px solid var(--border); }
+        .card-title { font-size: 18px; font-weight: 700; border-bottom: 2px solid var(--bg); padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* 输入组 */
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .input-group { display: flex; flex-direction: column; }
+        .input-group label { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+        input[type="number"], input[type="text"], select { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; outline: none; transition: border-color 0.2s; background: #fff; }
+        input[type="number"]:focus, input[type="text"]:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        input:disabled, select:disabled { background-color: var(--bg); color: var(--text-muted); cursor: not-allowed; }
+
+        /* 滑块定制 */
+        .slider-group { display: flex; align-items: center; gap: 10px; }
+        input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+        .slider-group input[type="number"] { width: 80px; text-align: center; }
+
+        /* 表格精美化 */
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 14px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        th { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; background: #fdfdfd; }
+        tr:last-child td { border-bottom: none; }
+        .num-highlight { font-family: 'Courier New', Courier, monospace; font-weight: 700; font-size: 16px; color: var(--primary); }
+
+        /* 按钮 */
+        .btn { padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+        .btn-danger { background-color: #fef2f2; color: #ef4444; border: 1px solid #fca5a5; padding: 6px 12px; }
+        .btn-danger:hover { background-color: #fee2e2; }
+
+        /* 三联执行动作卡片 */
+        .actions-grid { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 20px; }
+        .action-card { background: #fafafa; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 20px; }
+        .action-tag { display: inline-block; background: var(--text-main); color: white; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-bottom: 15px; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>HE-LDH 高通量储备液工作台</h1>
+        <p>基于“体积即摩尔”逻辑的非等比例快速混配系统</p>
+    </div>
+
+    <!-- 巨幕诊断栏 -->
+    <div id="diagnostic-banner" class="status-safe">
+        系统初始化中...
+    </div>
+
+    <!-- 模块一：全局反应场参数设置 -->
+    <div class="card">
+        <div class="card-title">① 反应场全局参数设定 (Global Parameters)</div>
+        <div class="grid-4">
+            <div class="input-group">
+                <label>单组分储备液统一浓度 (mol/L)</label>
+                <input type="number" id="g_stock_c" value="0.2" step="any" oninput="calculateAll()">
+            </div>
+            <div class="input-group">
+                <label>目标移液混合总体积 (mL)</label>
+                <input type="number" id="g_mix_v" value="20.0" step="any" oninput="calculateAll()">
+            </div>
+            <div class="input-group">
+                <label>KOAc 碱源液浓度 (mol/L)</label>
+                <input type="number" id="g_base_c" value="1.2" step="any" oninput="calculateAll()">
+            </div>
+            <div class="input-group">
+                <label>混液比例 (金属液 : 碱源液)</label>
+                <input type="number" id="g_vol_ratio" value="1" step="any" oninput="calculateAll()">
+            </div>
+        </div>
+    </div>
+
+    <!-- 模块二：金属组态与配制参数 -->
+    <div class="card">
+        <div class="card-title">
+            <span>② 金属源选取与配比精调 (Metal Configuration)</span>
+            <button class="btn btn-primary" onclick="addRow()">+ 添加新组分</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th width="25%">金属前驱体 (Metal Source)</th>
+                    <th width="12%">价态 & 质量</th>
+                    <th width="35%">目标配比微调 (Slider)</th>
+                    <th width="18%">储备液预期配制量 (mmol)</th>
+                    <th width="10%">操作</th>
+                </tr>
+            </thead>
+            <tbody id="metal-tbody">
+                <!-- 动态注入 -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 模块三：SOP 执行清单 -->
+    <div class="card">
+        <div class="card-title">③ 标准操作执行流水单 (SOP Execution)</div>
+        
+        <div class="actions-grid">
+            
+            <!-- Action 1: 储备液配制 -->
+            <div class="action-card">
+                <div class="action-tag">ACTION 1 | 纯液配制</div>
+                <h3 style="font-size:15px; margin-bottom:15px; color:#333;">单组分储备液称量</h3>
+                <div id="action1-content" style="font-size:14px; line-height: 1.6;"></div>
+            </div>
+
+            <!-- Action 2: 移液混配 -->
+            <div class="action-card" style="border-color: var(--primary); background: #f0f7ff;">
+                <div class="action-tag" style="background: var(--primary);">ACTION 2 | 精准移液</div>
+                <h3 style="font-size:15px; margin-bottom:15px; color:#333;">目标前驱体混配体积: <span id="target-mix-vol">20.0</span> mL</h3>
+                <div id="action2-content" style="font-size:14px; line-height: 1.8;"></div>
+            </div>
+
+            <!-- Action 3: 碱源配制 -->
+            <div class="action-card">
+                <div class="action-tag" style="background: #eab308; color: #422006;">ACTION 3 | 碱源配制</div>
+                <h3 style="font-size:15px; margin-bottom:15px; color:#333;">沉淀液配制</h3>
+                <div id="action3-content" style="font-size:14px; line-height: 1.8;"></div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // 底层数据库
+    const DB = [
+        { n: "Zn(NO3)2·6H2O", v: 2, m: 297.49 }, { n: "ZnCl2", v: 2, m: 136.30 },
+        { n: "Ni(NO3)2·6H2O", v: 2, m: 290.81 }, { n: "NiCl2·6H2O", v: 2, m: 237.69 },
+        { n: "Co(NO3)2·6H2O", v: 2, m: 291.03 }, { n: "CoCl2·6H2O", v: 2, m: 237.93 },
+        { n: "Mg(NO3)2·6H2O", v: 2, m: 256.41 }, { n: "MgCl2·6H2O", v: 2, m: 203.30 },
+        { n: "Cu(NO3)2·3H2O", v: 2, m: 241.60 }, { n: "CuCl2·2H2O", v: 2, m: 170.48 },
+        { n: "Mn(NO3)2·4H2O", v: 2, m: 251.01 }, { n: "MnCl2·4H2O", v: 2, m: 197.91 },
+        { n: "Fe(NO3)3·9H2O", v: 3, m: 404.00 }, { n: "FeCl3·6H2O", v: 3, m: 270.30 },
+        { n: "Al(NO3)3·9H2O", v: 3, m: 375.14 }, { n: "AlCl3·6H2O", v: 3, m: 241.43 },
+        { n: "Cr(NO3)3·9H2O", v: 3, m: 400.15 }, { n: "CrCl3·6H2O", v: 3, m: 266.45 },
+        { n: "自定义金属盐", v: 2, m: 100 }
+    ];
+
+    // 初始化状态 (默认 Zn-Ni-Co-Fe 体系)
+    let state = [
+        { id: 1, dbKey: "Zn(NO3)2·6H2O", cName: "", v: 2, m: 297.49, ratio: 1.0, stockMmol: 10.0 },
+        { id: 2, dbKey: "Ni(NO3)2·6H2O", cName: "", v: 2, m: 290.81, ratio: 1.0, stockMmol: 10.0 },
+        { id: 3, dbKey: "Co(NO3)2·6H2O", cName: "", v: 2, m: 291.03, ratio: 1.0, stockMmol: 10.0 },
+        { id: 4, dbKey: "Fe(NO3)3·9H2O", cName: "", v: 3, m: 404.00, ratio: 1.5, stockMmol: 10.0 }
+    ];
+
+    // 生成下拉选项HTML
+    function getSelectHTML(selectedKey, rowId) {
+        let html = `<select onchange="handleMetalChange(${rowId}, this.value)" style="width:100%; margin-bottom:8px;">`;
+        DB.forEach(item => {
+            html += `<option value="${item.n}" ${selectedKey === item.n ? 'selected' : ''}>${item.n}</option>`;
+        });
+        html += `</select>`;
+        return html;
+    }
+
+    // 渲染UI
+    function renderRows() {
+        const tbody = document.getElementById("metal-tbody");
+        tbody.innerHTML = "";
+
+        state.forEach(row => {
+            const isCustom = row.dbKey === "自定义金属盐";
+            const tr = document.createElement("tr");
+
+            tr.innerHTML = `
+                <td>
+                    ${getSelectHTML(row.dbKey, row.id)}
+                    ${isCustom ? `<input type="text" placeholder="输入盐名称" value="${row.cName}" oninput="updateField(${row.id}, 'cName', this.value)" style="width:100%;">` : ''}
+                </td>
+                <td>
+                    <select ${isCustom ? '' : 'disabled'} onchange="updateField(${row.id}, 'v', this.value)" style="width:100%; margin-bottom:8px;">
+                        <option value="2" ${row.v == 2 ? 'selected' : ''}>+2 价</option>
+                        <option value="3" ${row.v == 3 ? 'selected' : ''}>+3 价</option>
+                    </select>
+                    <input type="number" step="any" value="${row.m}" ${isCustom ? '' : 'disabled'} oninput="updateField(${row.id}, 'm', this.value)" style="width:100%; font-size:13px;" title="摩尔质量 g/mol">
+                </td>
+                <td>
+                    <div class="slider-group">
+                        <input type="range" min="0" max="10" step="0.05" value="${row.ratio}" oninput="syncRatio(${row.id}, this.value)">
+                        <input type="number" step="any" value="${row.ratio}" id="num_ratio_${row.id}" oninput="syncRatio(${row.id}, this.value)">
+                    </div>
+                </td>
+                <td>
+                    <input type="number" step="any" value="${row.stockMmol}" oninput="updateField(${row.id}, 'stockMmol', this.value)" style="width:100%;">
+                </td>
+                <td>
+                    <button class="btn btn-danger" onclick="removeRow(${row.id})">移除</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+        calculateAll();
+    }
+
+    // 交互逻辑绑定
+    function handleMetalChange(id, newValue) {
+        const row = state.find(r => r.id === id);
+        row.dbKey = newValue;
+        if (newValue !== "自定义金属盐") {
+            const dbRef = DB.find(d => d.n === newValue);
+            row.v = dbRef.v;
+            row.m = dbRef.m;
+        }
+        renderRows();
+    }
+
+    function updateField(id, field, value) {
+        const row = state.find(r => r.id === id);
+        row[field] = (field === 'cName') ? value : (parseFloat(value) || 0);
+        calculateAll();
+    }
+
+    function syncRatio(id, value) {
+        // 同步滑块和数字框
+        const row = state.find(r => r.id === id);
+        row.ratio = parseFloat(value) || 0;
+        const numInput = document.getElementById(`num_ratio_${id}`);
+        if(numInput && document.activeElement !== numInput) numInput.value = row.ratio; // 防止输入时抖动
+        
+        // 向上更新滑块UI (如果是在数字框输入)
+        const sliderInput = document.querySelector(`input[type="range"][oninput="syncRatio(${id}, this.value)"]`);
+        if(sliderInput && document.activeElement !== sliderInput) sliderInput.value = row.ratio;
+
+        calculateAll();
+    }
+
+    function addRow() {
+        const newId = Date.now();
+        state.push({ id: newId, dbKey: "Zn(NO3)2·6H2O", cName: "", v: 2, m: 297.49, ratio: 1.0, stockMmol: 10.0 });
+        renderRows();
+    }
+
+    function removeRow(id) {
+        if(state.length <= 2) { alert("水滑石结构至少需要存在两种骨架金属！"); return; }
+        state = state.filter(r => r.id !== id);
+        renderRows();
+    }
+
+    // 核心大计算引擎
+    function calculateAll() {
+        // 1. 抓取全局参数
+        const stockC = parseFloat(document.getElementById("g_stock_c").value) || 0.2;
+        const mixVol = parseFloat(document.getElementById("g_mix_v").value) || 20.0;
+        const baseC = parseFloat(document.getElementById("g_base_c").value) || 1.2;
+        const volRatio = parseFloat(document.getElementById("g_vol_ratio").value) || 1;
+
+        // 2. 抓取状态数据并进行热力学诊断
+        let sumV2 = 0, sumV3 = 0, sumRatio = 0;
+        state.forEach(r => {
+            sumRatio += r.ratio;
+            if (r.v == 2) sumV2 += r.ratio;
+            if (r.v == 3) sumV3 += r.ratio;
+        });
+
+        const banner = document.getElementById("diagnostic-banner");
+        if (sumV3 === 0) {
+            banner.className = "status-danger";
+            banner.innerHTML = "❌ 致命错误：缺少 +3 价金属，层板电荷溃散！";
+        } else {
+            const R = sumV2 / sumV3;
+            if (R >= 2.0 && R <= 4.0) {
+                banner.className = "status-safe";
+                banner.innerHTML = `🟢 晶格热力学极度稳定：R = ${R.toFixed(2)}`;
+            } else {
+                banner.className = "status-danger";
+                banner.innerHTML = `🚨 相分离崩溃预警：R = ${R.toFixed(2)} (必须调回 2.0 ~ 4.0 之间)`;
+            }
+        }
+
+        // 3. Action 1: 储备液单
+        let act1HTML = `<ul style="list-style:none; padding:0;">`;
+        state.forEach(r => {
+            const name = r.dbKey === "自定义金属盐" ? (r.cName || "自定义") : r.dbKey.split('(')[0]; // 简写名字
+            const mass = (r.stockMmol * r.m) / 1000;
+            const volEG = r.stockMmol / stockC;
+            act1HTML += `<li style="margin-bottom:12px; border-bottom:1px dashed #e2e8f0; padding-bottom:8px;">
+                <strong>${name}</strong>: 称取 <span class="num-highlight">${mass.toFixed(4)}</span> g，加 EG 溶至 <span class="num-highlight">${volEG.toFixed(1)}</span> mL
+            </li>`;
+        });
+        act1HTML += `</ul>`;
+        document.getElementById("action1-content").innerHTML = act1HTML;
+
+        // 4. Action 2: 移液单
+        document.getElementById("target-mix-vol").innerText = mixVol.toFixed(1);
+        let act2HTML = `<table style="width:100%; border:none; margin-top:5px;">`;
+        state.forEach(r => {
+            const name = r.dbKey === "自定义金属盐" ? (r.cName || "自定义") : r.dbKey.split('(')[0];
+            const pipVol = sumRatio > 0 ? mixVol * (r.ratio / sumRatio) : 0;
+            act2HTML += `<tr>
+                <td style="padding: 6px 0; border:none; border-bottom:1px solid #e0e7ff;"><strong>${name}</strong>储备液</td>
+                <td style="padding: 6px 0; border:none; border-bottom:1px solid #e0e7ff; text-align:right;">吸取 <span class="num-highlight" style="color:#2563eb;">${pipVol.toFixed(2)}</span> mL</td>
+            </tr>`;
+        });
+        act2HTML += `</table>`;
+        document.getElementById("action2-content").innerHTML = act2HTML;
+
+        // 5. Action 3: 碱源单
+        const baseVol = mixVol * volRatio;
+        const koacMass = (baseVol / 1000) * baseC * 98.14;
+        let act3HTML = `
+            <div style="margin-bottom:12px;">① 量取纯 EG: <span class="num-highlight" style="color:#b45309;">${baseVol.toFixed(1)}</span> mL</div>
+            <div>② 称取无水 KOAc: <span class="num-highlight" style="color:#b45309;">${koacMass.toFixed(4)}</span> g</div>
+            <div style="margin-top:10px; font-size:12px; color:#94a3b8;">* 混合超声溶解至澄清</div>
+        `;
+        document.getElementById("action3-content").innerHTML = act3HTML;
+    }
+
+    // 启动渲染
+    renderRows();
+</script>
+</body>
+</html>
